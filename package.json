@@ -1,0 +1,85 @@
+{
+  "name": "ada-cockpit",
+  "version": "0.1.0",
+  "description": "A cockpit for your Claude Code sessions: every session alive on one screen, with project colors and mascots that show what Claude is doing.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "electron-rebuild -f -w node-pty",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "author": "Nicolás Moreno",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-web-links": "0.12.0",
+    "@xterm/xterm": "6.0.0",
+    "node-pty": "1.1.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "4.2.1",
+    "electron-builder": "26.18.0",
+    "electron": "45.5.0"
+  },
+  "allowScripts": {
+    "node-pty@1.1.0": true,
+    "electron-winstaller@5.4.0": true
+  },
+  "productName": "ADA",
+  "build": {
+    "appId": "dev.ada.cockpit",
+    "productName": "ADA",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json",
+      "node_modules/@xterm/**/*",
+      "node_modules/node-pty/**/*",
+      "node_modules/node-addon-api/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development"
+    }
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "terminal",
+    "electron",
+    "ai",
+    "agents",
+    "cockpit"
+  ],
+  "homepage": "https://github.com/4mser/ada",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/4mser/ada.git"
+  }
+}

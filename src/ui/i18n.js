@@ -1,0 +1,73 @@
+// Interface text in English and Spanish. t('key', { name }) fills {name}.
+const TEXT = {
+  en: {
+    tagline: 'Your cockpit for Claude Code',
+    start: 'Get started', next: 'Next', back: 'Back', skip: 'Skip', done: 'Done', save: 'Save', cancel: 'Cancel', remove: 'Remove',
+    welcomeTitle: 'Every Claude session, alive on one screen',
+    welcomeBody: 'ADA runs your Claude Code sessions side by side. Each project gets its color and its mascot, and the mascot shows what Claude is doing: working, waiting, or needing you.',
+    nameTitle: 'What should your crew call you?', namePh: 'Your name',
+    langLabel: 'Language',
+    mascotTitle: 'Pick your mascot', mascotBody: 'It represents you. Build one, ask Claude to design it, or use your own logo.',
+    tabBuild: 'Build', tabChars: 'Characters', tabAttractors: 'Attractors', tabClaude: 'Ask Claude', tabLogo: 'Your logo',
+    shape: 'Shape', color: 'Color', eyes: 'Eyes', extra: 'Extra', surprise: 'Surprise me',
+    claudePh: 'A tiny astronaut cat with a glowing visor…', claudeGo: 'Design it', claudeWorking: 'Claude is drawing your mascot…', claudeHint: 'Uses your Claude Code sign-in. Takes about 20–40 seconds.',
+    logoPick: 'Choose an image', logoHint: 'PNG, JPG, SVG or WebP, up to 2 MB.',
+    consoleTitle: 'Your personal console', consoleBody: 'A session in your home folder, for everything that is not a project. Pick the strange attractor that will draw itself there.', consoleName: 'Personal',
+    projectsTitle: 'Where do you work?', projectsBody: 'Add the folders of your projects. Each one gets a color and a mascot; every session opened there wears them.',
+    addFolder: 'Add a project folder', importAda: 'Import {n} projects from ADA for Mac',
+    readyTitle: 'Ready for launch, {name}', readyBody: 'Open a session in any project. Your mascots will tell you what each Claude is doing.',
+    openFirst: 'Open my first session',
+    newSession: 'New session', projects: 'Projects', addProject: 'Add project', editProject: 'Edit project', settings: 'Settings',
+    layoutGrid: 'Grid', layoutColumns: 'Columns', layoutFocus: 'Focus',
+    st_working: 'Working', st_waiting: 'Waiting', st_attention: 'Needs you', st_done: 'Done', st_sleeping: 'Sleeping', st_ended: 'Closed',
+    emptyTitle: 'No sessions yet', emptyBody: 'Pick a project to open Claude Code there.',
+    needsYou: '{project} needs you', finished: '{project} finished',
+    level: 'Level {n}', xp: '{n} XP',
+    name: 'Name', folder: 'Folder', change: 'Change', openFolder: 'Open folder',
+    command: 'Command for each session', args: 'Extra arguments', argsHint: 'For example: --permission-mode auto', shell: 'Shell (empty = system default)',
+    sleepAfter: 'Mascots fall asleep after (minutes)', notify: 'Notify me when a session needs me',
+    close: 'Close session', closeQ: 'Close this session? Claude Code and its terminal will stop.', reopen: 'Restart',
+    exited: 'The session ended.',
+    o_dots: 'Dots', o_big: 'Big', o_happy: 'Happy', o_sleepy: 'Sleepy', o_none: 'None', o_antenna: 'Antenna', o_sprout: 'Sprout', o_halo: 'Halo', o_horns: 'Horns', o_crown: 'Crown',
+    o_blob: 'Blob', o_cat: 'Cat', o_drop: 'Drop', o_ghost: 'Ghost', o_star: 'Star', o_bean: 'Bean',
+  },
+  es: {
+    tagline: 'Tu cabina para Claude Code',
+    start: 'Empezar', next: 'Siguiente', back: 'Atrás', skip: 'Saltar', done: 'Listo', save: 'Guardar', cancel: 'Cancelar', remove: 'Quitar',
+    welcomeTitle: 'Todas tus sesiones de Claude, vivas en una pantalla',
+    welcomeBody: 'ADA corre tus sesiones de Claude Code lado a lado. Cada proyecto tiene su color y su mascota, y la mascota muestra qué está haciendo Claude: trabajando, esperando o necesitándote.',
+    nameTitle: '¿Cómo te llama tu tripulación?', namePh: 'Tu nombre',
+    langLabel: 'Idioma',
+    mascotTitle: 'Elige tu mascota', mascotBody: 'Te representa. Ármala, pídele a Claude que la diseñe o usa tu propio logo.',
+    tabBuild: 'Armar', tabChars: 'Personajes', tabAttractors: 'Atractores', tabClaude: 'Pedirle a Claude', tabLogo: 'Tu logo',
+    shape: 'Forma', color: 'Color', eyes: 'Ojos', extra: 'Detalle', surprise: 'Sorpréndeme',
+    claudePh: 'Un gatito astronauta con el visor brillante…', claudeGo: 'Diséñala', claudeWorking: 'Claude está dibujando tu mascota…', claudeHint: 'Usa tu cuenta de Claude Code. Tarda unos 20–40 segundos.',
+    logoPick: 'Elegir una imagen', logoHint: 'PNG, JPG, SVG o WebP, hasta 2 MB.',
+    consoleTitle: 'Tu consola personal', consoleBody: 'Una sesión en tu carpeta de inicio, para todo lo que no es un proyecto. Elige el atractor extraño que se va a dibujar ahí.', consoleName: 'Personal',
+    projectsTitle: '¿Dónde trabajas?', projectsBody: 'Agrega las carpetas de tus proyectos. Cada uno tiene un color y una mascota, y toda sesión que abras ahí los lleva.',
+    addFolder: 'Agregar la carpeta de un proyecto', importAda: 'Importar {n} proyectos de ADA para Mac',
+    readyTitle: 'Listo para despegar, {name}', readyBody: 'Abre una sesión en cualquier proyecto. Tus mascotas te dirán qué está haciendo cada Claude.',
+    openFirst: 'Abrir mi primera sesión',
+    newSession: 'Nueva sesión', projects: 'Proyectos', addProject: 'Agregar proyecto', editProject: 'Editar proyecto', settings: 'Ajustes',
+    layoutGrid: 'Cuadrícula', layoutColumns: 'Columnas', layoutFocus: 'Foco',
+    st_working: 'Trabajando', st_waiting: 'Esperando', st_attention: 'Te necesita', st_done: 'Terminó', st_sleeping: 'Durmiendo', st_ended: 'Cerrada',
+    emptyTitle: 'Todavía no hay sesiones', emptyBody: 'Elige un proyecto para abrir Claude Code ahí.',
+    needsYou: '{project} te necesita', finished: '{project} terminó',
+    level: 'Nivel {n}', xp: '{n} XP',
+    name: 'Nombre', folder: 'Carpeta', change: 'Cambiar', openFolder: 'Abrir carpeta',
+    command: 'Comando de cada sesión', args: 'Argumentos extra', argsHint: 'Por ejemplo: --permission-mode auto', shell: 'Shell (vacío = la del sistema)',
+    sleepAfter: 'Las mascotas se duermen después de (minutos)', notify: 'Avisarme cuando una sesión me necesite',
+    close: 'Cerrar sesión', closeQ: '¿Cerrar esta sesión? Se detienen Claude Code y su terminal.', reopen: 'Reiniciar',
+    exited: 'La sesión terminó.',
+    o_dots: 'Puntos', o_big: 'Grandes', o_happy: 'Felices', o_sleepy: 'Con sueño', o_none: 'Nada', o_antenna: 'Antena', o_sprout: 'Brote', o_halo: 'Aureola', o_horns: 'Cuernos', o_crown: 'Corona',
+    o_blob: 'Burbuja', o_cat: 'Gato', o_drop: 'Gota', o_ghost: 'Fantasma', o_star: 'Estrella', o_bean: 'Frijol',
+  },
+};
+
+let lang = 'en';
+export const setLang = (l) => { lang = TEXT[l] ? l : 'en'; document.documentElement.lang = lang; };
+export const getLang = () => lang;
+export function t(key, vars = {}) {
+  const s = (TEXT[lang] && TEXT[lang][key]) ?? TEXT.en[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+}
