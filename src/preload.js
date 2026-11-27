@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('ada', {
   designMascot: (description, color) => ipcRenderer.invoke('mascot:design', { description, color }),
   importAda: () => ipcRenderer.invoke('import:ada'),
   info: () => ipcRenderer.invoke('app:info'),
+  claudeStatus: () => ipcRenderer.invoke('claude:status'),
   openFolder: (folder) => ipcRenderer.invoke('open:folder', folder),
   notify: (title, body) => ipcRenderer.invoke('notify', { title, body }),
   session: {

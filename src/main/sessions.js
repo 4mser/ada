@@ -89,14 +89,14 @@ function cleanEnv(extra) {
 const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 const quote = (s) => (WIN ? `"${s}"` : `'${s.replace(/'/g, `'\\''`)}'`);
 
-function create({ projectId, folder, cols = 100, rows = 30, settings = {}, resume = false }) {
+function create({ projectId, folder, cols = 100, rows = 30, settings = {}, resume = false, raw = null }) {
   const id = crypto.randomUUID().slice(0, 8);
   const settingsFile = writeSettings(id);
   // quoting depends on who reads the line: PowerShell (single quotes), cmd.exe (double) or a POSIX shell
   const pwsh = WIN && (!settings.shell || /powershell|pwsh/i.test(settings.shell));
   const q = pwsh ? (x) => `'${x.replace(/'/g, "''")}'` : WIN ? (x) => `"${x}"` : quote;
   const cmd = [pwsh ? '&' : '', q(settings.command || 'claude'), '--settings', q(settingsFile), resume ? '--continue' : '', settings.args || ''].filter(Boolean).join(' ');
-  const sh = launch(settings.shell, cmd);
+  const sh = launch(settings.shell, raw || cmd);
   const cwd = fs.existsSync(expand(folder) || '') ? expand(folder) : os.homedir();
   const term = pty.spawn(sh.file, sh.args, {
     name: 'xterm-256color', cols, rows, cwd,

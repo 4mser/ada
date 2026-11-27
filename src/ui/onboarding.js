@@ -116,7 +116,7 @@ export function runOnboarding(root, state) {
     const data = { name: state.profile.name || '', lang: state.profile.lang || getLang(), mascot: state.profile.mascot || randomGel(), projects: [...state.projects],
       console: (state.projects.find((p) => p.id === 'personal') || {}).mascot || { kind: 'attractor', key: 'lorenz', color: '#B8BFCC' } };
     let step = 0, editor = null, demos = [];
-    const STEPS = 6;
+    const STEPS = 7;
     const shell = h('div', { class: 'onboarding' });
     root.replaceChildren(shell);
 
@@ -126,6 +126,49 @@ export function runOnboarding(root, state) {
       canBack ? h('button', { class: 'btn ghost', onclick: () => go(step - 1) }, t('back')) : h('span'),
       dots(),
       h('button', { class: 'btn primary', disabled, onclick: onNext }, nextLabel));
+
+    // Each person connects their own Claude Code: ADA only checks that it is installed and signed in here.
+    let loginId = null, poll = 0;
+    function stopLogin() { clearInterval(poll); if (loginId) { window.ada.session.kill(loginId); loginId = null; } }
+    async function connectStep(card) {
+      const box = h('div', { class: 'ck' }, h('div', { class: 'hint working' }, t('ckChecking')));
+      const next = h('button', { class: 'btn primary', disabled: true, onclick: () => { stopLogin(); go(2); } }, t('next'));
+      card.append(h('h1', {}, t('connectTitle')), h('p', { class: 'lead' }, t('connectBody')), box,
+        h('div', { class: 'ob-footer' }, h('button', { class: 'btn ghost', onclick: () => { stopLogin(); go(0); } }, t('back')), dots(), next));
+      const row = (ok, title, detail) => h('div', { class: 'ck-row ' + (ok ? 'ok' : 'no') }, h('i', {}, ok ? '✓' : '•'), h('div', {}, h('b', {}, title), detail ? h('span', {}, detail) : null));
+      const check = async () => {
+        const st = await window.ada.claudeStatus();
+        const win = st.platform === 'win32';
+        const rows = [];
+        if (!st.installed) rows.push(row(false, t('ckMissing'), h('span', {}, t('ckInstallHint'), h('code', { class: 'copy' }, win ? 'irm https://claude.ai/install.ps1 | iex' : 'curl -fsSL https://claude.ai/install.sh | bash'))));
+        else rows.push(row(true, t('ckInstalled', { v: st.version })));
+        if (st.installed) rows.push(st.loggedIn ? row(true, t('ckSignedIn', { who: st.account || '' })) : row(false, t('ckSignedOut'), t('ckSignHint')));
+        if (!st.curl) rows.push(row(false, t('ckCurlMissing')));
+        const actions = h('div', { class: 'ob-actions' });
+        if (st.installed && !st.loggedIn && !loginId) actions.append(h('button', { class: 'btn primary', onclick: () => login(box) }, t('signIn')));
+        actions.append(h('button', { class: 'btn ghost', onclick: check }, '↻ ', t('checkAgain')));
+        const termHost = box.querySelector('.ck-term');
+        box.replaceChildren(...rows, termHost || h('span'), actions, h('p', { class: 'hint' }, t('ckPrivacy')));
+        next.disabled = !(st.installed && st.loggedIn);
+        if (st.loggedIn && loginId) stopLogin(), box.querySelector('.ck-term')?.remove();
+        return st;
+      };
+      async function login() {
+        const host = h('div', { class: 'ck-term' });
+        box.insertBefore(host, box.querySelector('.ob-actions'));
+        const term = new window.Terminal({ fontFamily: 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace', fontSize: 12, theme: { background: '#05070b' }, cursorBlink: true });
+        const fit = new window.FitAddon.FitAddon(); term.loadAddon(fit); term.loadAddon(new window.WebLinksAddon.WebLinksAddon());
+        term.open(host); try { fit.fit(); } catch {}
+        const { id } = await window.ada.session.create({ login: true, cols: term.cols, rows: term.rows });
+        loginId = id;
+        const off = window.ada.session.onData(({ id: i, data }) => { if (i === id) term.write(data); });
+        term.onData((d) => window.ada.session.write(id, d));
+        term.focus();
+        clearInterval(poll);
+        poll = setInterval(async () => { const st = await check(); if (st.loggedIn) { off(); term.dispose(); } }, 3000);
+      }
+      check();
+    }
 
     function go(n) { cleanup(); step = Math.max(0, Math.min(STEPS - 1, n)); draw(); }
 
@@ -147,32 +190,36 @@ export function runOnboarding(root, state) {
       }
 
       if (step === 1) {
+        connectStep(card);
+      }
+
+      if (step === 2) {
         const input = h('input', { class: 'input big', placeholder: t('namePh'), value: data.name, maxlength: 40 });
-        const next = () => { data.name = input.value.trim(); if (data.name) go(2); else input.focus(); };
+        const next = () => { data.name = input.value.trim(); if (data.name) go(3); else input.focus(); };
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') next(); });
         card.append(h('h1', {}, t('nameTitle')), input, footer(t('next'), next));
         setTimeout(() => input.focus(), 50);
       }
 
-      if (step === 2) {
+      if (step === 3) {
         const host = h('div');
-        card.append(h('h1', {}, t('mascotTitle')), h('p', { class: 'lead' }, t('mascotBody')), host, footer(t('next'), () => go(3)));
+        card.append(h('h1', {}, t('mascotTitle')), h('p', { class: 'lead' }, t('mascotBody')), host, footer(t('next'), () => go(4)));
         editor = mascotEditor(host, data.mascot, (s) => { data.mascot = s; });
       }
 
-      if (step === 3) {
+      if (step === 4) {
         const host = h('div');
         card.append(h('h1', {}, t('consoleTitle')), h('p', { class: 'lead' }, t('consoleBody')), host, footer(t('next'), () => {
           // the personal console is a project in the home folder that wears the chosen attractor
           const p = data.projects.find((q) => q.id === 'personal');
           if (p) p.mascot = data.console;
           else data.projects.unshift({ id: 'personal', name: t('consoleName'), folder: '~', color: data.console.color || '#B8BFCC', mascot: data.console, xp: 0 });
-          go(4);
+          go(5);
         }));
         editor = mascotEditor(host, data.console, (s) => { data.console = s; });
       }
 
-      if (step === 4) {
+      if (step === 5) {
         const list = h('div', { class: 'ob-projects' });
         const redraw = () => {
           demos.forEach((m) => m.destroy()); demos = [];
@@ -201,11 +248,11 @@ export function runOnboarding(root, state) {
           for (const p of fresh) data.projects.push({ id: /^personal$/i.test(p.name) ? 'personal' : slug(p.name), name: p.name, folder: p.folder, color: p.color, mascot: /^personal$/i.test(p.name) ? data.console : defaultMascot(p.name, p.folder, p.color), xp: 0 });
           e.target.remove(); redraw();
         } }, '⇣ ', t('importAda', { n: fresh.length })));
-        card.append(h('h1', {}, t('projectsTitle')), h('p', { class: 'lead' }, t('projectsBody')), list, actions, footer(t('next'), () => go(5)));
+        card.append(h('h1', {}, t('projectsTitle')), h('p', { class: 'lead' }, t('projectsBody')), list, actions, footer(t('next'), () => go(6)));
         redraw();
       }
 
-      if (step === 5) {
+      if (step === 6) {
         const m = mascot(data.mascot, 150); m.setState('done'); demos.push(m);
         setTimeout(() => m.setState('waiting'), 3200);
         const finish = async () => {

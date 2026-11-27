@@ -4,7 +4,7 @@ const { app, BrowserWindow, ipcMain, dialog, Notification, shell, nativeTheme } 
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, execFile } = require('node:child_process');
 const store = require('./store');
 const sessions = require('./sessions');
 const designer = require('./designer');
@@ -70,7 +70,8 @@ ipcMain.handle('mascot:design', (_e, { description, color }) => designer.design(
 ipcMain.handle('session:create', (_e, opts) => {
   const s = store.get();
   const project = s.projects.find((p) => p.id === opts.projectId);
-  store.patch((st) => { st.stats.sessions++; });
+  if (!opts.login) store.patch((st) => { st.stats.sessions++; });
+  if (opts.login) return sessions.create({ ...opts, folder: os.homedir(), settings: s.settings, raw: `${s.settings.command || 'claude'} auth login` });
   return sessions.create({ ...opts, folder: project ? project.folder : opts.folder, settings: s.settings });
 });
 ipcMain.on('session:write', (_e, { id, data }) => sessions.write(id, data));
@@ -92,9 +93,25 @@ ipcMain.handle('import:ada', () => {
     return (j.proyectos || []).map((p) => ({ name: p.nombre, folder: p.carpeta, color: p.color }));
   } catch { return []; }
 });
+// Is Claude Code installed here, and signed in? Each person connects their own account: ADA never handles credentials,
+// it only runs the `claude` that is installed on this computer.
+ipcMain.handle('claude:status', async () => {
+  const run = (cmd, args) => new Promise((resolve) => {
+    execFile(cmd, args, { timeout: 15000, shell: process.platform === 'win32', env: cleanClaudeEnv() }, (err, out) => resolve(err ? null : String(out)));
+  });
+  const command = store.get().settings.command || 'claude';
+  const version = (await run(command, ['--version']))?.trim().split(/\s+/)[0] || null;
+  let auth = null;
+  if (version) { try { auth = JSON.parse(await run(command, ['auth', 'status']) || 'null'); } catch {} }
+  const curl = !!(await run(process.platform === 'win32' ? 'curl.exe' : 'curl', ['--version']));
+  return { installed: !!version, version, loggedIn: !!(auth && auth.loggedIn), account: auth && (auth.email || auth.authMethod) || null, method: auth && auth.authMethod, curl, platform: process.platform };
+});
 ipcMain.handle('app:info', () => ({ platform: process.platform, version: app.getVersion(), home: os.homedir() }));
 
 // ── utilities ──────────────────────────────────────────────────────────────────────────────────────
+function cleanClaudeEnv() {
+  return Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_(ENTRYPOINT|CHILD_SESSION|SSE_PORT|SESSION.*))$/.test(k)));
+}
 function expand(p) { return p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p; }
 function deepMerge(t, s) {
   for (const [k, v] of Object.entries(s || {})) {

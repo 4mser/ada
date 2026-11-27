@@ -47,10 +47,11 @@ waiting for you, and you get a notification when one needs you.
 
 - **Onboarding that makes it yours.** On first launch you:
   1. pick a language;
-  2. tell your crew what to call you;
-  3. choose your mascot;
-  4. choose the attractor for your personal console;
-  5. add your project folders.
+  2. connect your own Claude (more under [Your own Claude](#your-own-claude));
+  3. tell your crew what to call you;
+  4. choose your mascot;
+  5. choose the attractor for your personal console;
+  6. add your project folders.
 
   Each project gets a color and a mascot, and every session opened there wears them.
 - **Five kinds of mascots:**
@@ -96,6 +97,16 @@ npm start
 To build installers: `npm run dist:mac` or `npm run dist:win`. GitHub Actions builds both on every push, and attaches them
 to a release when you push a `v*` tag.
 
+## Your own Claude
+
+Everyone uses their own Claude Code account; ADA has no account of its own and never sees credentials. The onboarding:
+- checks that Claude Code is installed on the computer;
+- if it is not installed, shows the official command for macOS or Windows;
+- if you are not signed in, runs `claude auth login` right there and waits until it succeeds;
+- shows which account is connected, so you know the sessions run with yours.
+
+To switch accounts later: `claude auth logout`, then sign in again.
+
 ## How it knows
 
 ADA does not scrape the terminal to guess what Claude is doing. Each session is started with its own Claude Code
@@ -129,6 +140,11 @@ your keys ─▶ xterm.js ─▶ pseudo-terminal: shell ─▶ claude --settings
   They are always shown through `<img>`, where scripts cannot run.
 - **The window is sandboxed** (context isolation, no Node in the page, a strict Content-Security-Policy, links open in your
   browser). The interface can only reach the system through a [small explicit API](src/preload.js).
+
+## Contributing
+
+ADA is collaborative: issues and pull requests are welcome, in English or Spanish. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md). Its Windows test checklist is the most useful thing to run right now.
 
 ## Shortcuts
 
