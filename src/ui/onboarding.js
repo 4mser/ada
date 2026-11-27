@@ -178,8 +178,9 @@ export function runOnboarding(root, state) {
 
       if (step === 0) {
         const row = h('div', { class: 'ob-demo' });
-        [['working', '#5AD8F2', 'cat', 'antenna'], ['waiting', '#F06BA8', 'blob', 'sprout'], ['attention', '#F5A524', 'drop', 'none'], ['done', '#9B7CF0', 'star', 'halo'], ['sleeping', '#46D39A', 'ghost', 'none']].forEach(([s, c, sh, ex], i) => {
-          const m = mascot({ kind: 'gel', shape: sh, color: c, eyes: 'dots', extra: ex, seed: 11 + i }, 92); m.setState(s); demos.push(m);
+        [['working', { kind: 'character', name: 'nova' }], ['waiting', { kind: 'attractor', key: 'chenlee', color: '#9B7CF0' }], ['attention', { kind: 'character', name: 'luka' }],
+          ['working', { kind: 'attractor', key: 'lorenz', color: '#5AD8F2' }], ['sleeping', { kind: 'attractor', key: 'aizawa', color: '#F06BA8' }]].forEach(([s, spec]) => {
+          const m = mascot(spec, 96); m.setState(s); demos.push(m);
           row.append(h('div', { class: 'ob-demo-item' }, m.el, h('span', {}, t('st_' + s))));
         });
         const langs = h('div', { class: 'seg' }, [['en', 'English'], ['es', 'Español']].map(([k, l]) =>

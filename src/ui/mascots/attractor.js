@@ -28,7 +28,7 @@ function frameOf(sis) {
   // the tallest axis goes up, so every attractor stands like the familiar pictures of it
   const ranges = hi.map((v, k) => v - lo[k]);
   const up = sis.clave === 'lorenz' || sis.clave === 'chen' || sis.clave === 'lu' ? 2 : ranges.indexOf(Math.max(...ranges));
-  const f = { c, scale: 2.3 / span, up, start: s };
+  const f = { c, scale: 2.05 / span, up, start: s };
   frames.set(sis.clave, f);
   return f;
 }

@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="build/icon.png" width="128" alt="ADA">
+  <img src="build/icon.png" width="112" alt="ADA">
 </p>
 
 <h1 align="center">ADA</h1>
 
 <p align="center">
   <b>A cockpit for your Claude Code sessions.</b><br>
-  Every session alive on one screen. Each project has its color and its mascot, and the mascot shows what Claude is doing:<br>
+  Every session alive on one screen, each with a mascot that shows what Claude is doing:<br>
   working, waiting, done, or needing you.
 </p>
 
@@ -15,6 +15,10 @@
   <img src="https://img.shields.io/badge/Windows-supported-111?style=flat-square&logo=windows">
   <img src="https://img.shields.io/badge/Claude%20Code-hooks-d97757?style=flat-square">
   <img src="https://img.shields.io/badge/license-MIT-5AD8F2?style=flat-square">
+</p>
+
+<p align="center">
+  <img src="docs/media/hero.gif" alt="NOVA working, the Chen-Lee attractor waiting, LUKA needing you, Lorenz working, Aizawa asleep, Halvorsen waiting" width="100%">
 </p>
 
 <p align="center">
@@ -54,20 +58,24 @@ waiting for you, and you get a notification when one needs you.
   6. add your project folders.
 
   Each project gets a color and a mascot, and every session opened there wears them.
-- **Five kinds of mascots:**
-  - **Build one:** six shapes, any color, four kinds of eyes and six accessories, all drawn and animated in SVG.
-  - **Characters:** NOVA and LUKA, with their own hand-made animation engines.
+- **Mascots with a life of their own:**
+  - **Characters:** NOVA and LUKA, each with its own hand-made animation engine: orbs that melt into the body, a
+    hamster that puffs its cheeks, expressions that blend into each other.
   - **Strange attractors:** 23 chaotic systems (Lorenz, Rössler, Thomas, Halvorsen, Aizawa, Chen-Lee, Sprott-Linz F…),
     integrated live with RK4 and drawn as a glowing trail. It speeds up while Claude works, turns gold when it needs you,
-    and slows down when it sleeps.
+    and slows down when it sleeps. Pick one for your personal console.
   - **Ask Claude:** describe a mascot ("a tiny astronaut cat with a glowing visor") and Claude Code designs it as an SVG,
     with your own sign-in.
   - **Your logo:** any PNG, JPG, SVG or WebP.
+  - **Build your own:** a gel creature with your shape, color, eyes and accessory.
 - **Experience and levels.** Every turn Claude finishes is worth 10 XP for you and for the project.
 - **English and Spanish.**
 
 <p align="center">
-  <img src="docs/media/attractors.png" alt="The attractor gallery: every system animated with its name" width="49%">
+  <img src="docs/media/wall.gif" alt="All 23 strange attractors animated, with their names" width="100%">
+</p>
+<p align="center">
+  <img src="docs/media/attractors.png" alt="Choosing an attractor in the mascot editor" width="49%">
   <img src="docs/media/characters.png" alt="Characters: NOVA and LUKA" width="49%">
 </p>
 <p align="center">
