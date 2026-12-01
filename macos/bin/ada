@@ -1,0 +1,52 @@
+#!/bin/zsh
+# ada                      → muestra el panel
+# ada nova                 → nueva sesión de Claude en el proyecto (id o nombre de ~/.ada/proyectos.json)
+# ada ordenar [columnas|cuadricula|foco|proyectos]
+# ada enviar <archivo> [mensaje]   → manda el archivo al celular (aviso + descarga)
+# ada avisar "texto"               → notificación al celular
+# ada remoto [apagar]              → publica ADA en internet con Tailscale Funnel (o lo apaga)
+LLAVE=~/.ada/llave-local
+PUENTE=http://127.0.0.1:8771   # puerto interno: Tailscale no lo publica
+cod() { python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
+local_() { [[ -r $LLAVE ]] || { echo "ADA: el puente no está configurado (falta $LLAVE)"; exit 1; }; }
+case "$1" in
+  ""|mostrar) open -g "ada://mostrar" ;;
+  ordenar)    open -g "ada://ordenar/${2:-cuadricula}" ;;
+  enviar)
+    local_; [[ -f "$2" ]] || { echo "ADA: no existe el archivo «$2»"; exit 1; }
+    curl -sS -f -H @<(printf "Authorization: Bearer %s\n" "$(cat $LLAVE)") -H "X-Nombre: $(cod "${2:t}")" -H "X-Mensaje: $(cod "${3:-}")" \
+      -H "X-Proyecto: ${ADA_PROYECTO:-}" --data-binary "@$2" $PUENTE/local/enviar && echo ;;
+  avisar)
+    local_; curl -sS -f -X POST -H @<(printf "Authorization: Bearer %s\n" "$(cat $LLAVE)") -H "X-Mensaje: $(cod "${2:-}")" \
+      -H "X-Proyecto: ${ADA_PROYECTO:-}" $PUENTE/local/avisar && echo ;;
+  remoto)
+    # Publica el puente en internet con Tailscale Funnel (enlace https fijo) y lo deja configurado.
+    # «ada remoto asegurar» lo usa ADA al abrir y cada 5 min: callado, con tiempo límite, no pregunta nada.
+    TS=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+    lim() { LC_ALL=C perl -e 'alarm shift; exec @ARGV' "$@"; }   # Tailscale se cuelga si no tiene sesión
+    if [[ "$2" == "asegurar" ]]; then
+      launchctl print gui/$(id -u)/cl.ada.puente >/dev/null 2>&1 || launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/cl.ada.puente.plist 2>/dev/null
+      [[ -x $TS ]] || exit 0
+      pgrep -xq Tailscale || { open -gja Tailscale; sleep 4; }
+      js=$(lim 8 $TS status --json 2>/dev/null) || exit 0
+      host=$(print -r -- "$js" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["Self"]["DNSName"].rstrip(".") if d.get("BackendState")=="Running" else "")' 2>/dev/null)
+      [[ -n $host ]] || exit 0
+      lim 8 $TS funnel status 2>/dev/null | grep -q "127.0.0.1:8770" || lim 15 $TS funnel --bg 8770 >/dev/null 2>&1
+      if ! grep -q "\"https://$host\"" ~/.ada/remoto/config.json 2>/dev/null; then
+        mkdir -p ~/.ada/remoto && printf '{"origen":"https://%s"}\n' "$host" > ~/.ada/remoto/config.json
+        launchctl kickstart -k gui/$(id -u)/cl.ada.puente
+      fi
+      exit 0
+    fi
+    [[ -x $TS ]] || { echo "Falta Tailscale: instala la app (brew install --cask tailscale), ábrela e inicia sesión. Luego: ada remoto"; exit 1; }
+    if [[ "$2" == "apagar" ]]; then $TS funnel --https=443 off && echo "ADA ya no es accesible desde internet."; exit; fi
+    host=$(lim 10 $TS status --json | python3 -c 'import sys,json;print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))') || exit 1
+    [[ -n $host ]] || { echo "Tailscale no tiene sesión iniciada."; exit 1; }
+    lim 30 $TS funnel --bg 8770 || exit 1
+    mkdir -p ~/.ada/remoto && printf '{"origen":"https://%s"}\n' "$host" > ~/.ada/remoto/config.json
+    launchctl kickstart -k gui/$(id -u)/cl.ada.puente
+    echo "ADA en internet: https://$host"
+    echo "Ahora en el Mac: menú de ADA → «Vincular celular…» y escanea el QR con tu celular." ;;
+  -h|--help|ayuda) sed -n '2,7p' "$0" | sed 's/^# //' ;;
+  *)          open -g "ada://nueva/$1" ;;
+esac
