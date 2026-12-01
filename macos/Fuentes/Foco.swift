@@ -175,7 +175,7 @@ final class HojaAtajos {
         let raton = NSEvent.mouseLocation
         let s = NSScreen.screens.first { $0.frame.contains(raton) } ?? NSScreen.main
         if let v = s?.visibleFrame {
-            p.setFrame(NSRect(x: v.midX - 300, y: v.midY - 315, width: 600, height: 630), display: true)
+            p.setFrame(NSRect(x: v.midX - 300, y: v.midY - 385, width: 600, height: 770), display: true)
         }
         p.alphaValue = 0
         p.makeKeyAndOrderFront(nil)
@@ -198,7 +198,7 @@ final class PanelHoja: NSPanel {
     override var canBecomeKey: Bool { true }
 
     init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 600, height: 630), styleMask: [.borderless, .nonactivatingPanel],
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 600, height: 770), styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: false)
         level = .modalPanel
         backgroundColor = .clear

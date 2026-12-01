@@ -83,8 +83,11 @@ final class Remoto: NSObject, URLSessionWebSocketDelegate {
     /// Corre «ada remoto asegurar» en segundo plano (callado y con tiempo límite).
     private func asegurarAcceso() {
         DispatchQueue.global(qos: .utility).async {
+            // El comando ada: el de ~/ada o el que se enlazó en el PATH (ver README).
+            let rutas = [NSHomeDirectory() + "/ada/bin/ada", "/usr/local/bin/ada", "/opt/homebrew/bin/ada"]
+            guard let ruta = rutas.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else { return }
             let p = Process()
-            p.executableURL = URL(fileURLWithPath: NSHomeDirectory() + "/ada/bin/ada")
+            p.executableURL = URL(fileURLWithPath: ruta)
             p.arguments = ["remoto", "asegurar"]
             p.standardOutput = FileHandle.nullDevice
             p.standardError = FileHandle.nullDevice

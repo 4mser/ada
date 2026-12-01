@@ -121,10 +121,6 @@ the project's color. Along the bottom, a strip shows your other sessions and the
 
 ### Jump around
 
-<p align="center">
-  <img src="docs/media/mac-saltar.gif" alt="⌘⇧1, ⌘⇧2, ⌘⇧3 bring each session to the front" width="100%">
-</p>
-
 **⌘⇧1 … ⌘⇧9** brings that session to the front. **⌘⇧N** opens a new session in the same project as the window you're in.
 
 ### Every shortcut
@@ -211,7 +207,8 @@ can you.
 </tr>
 </table>
 
-<sub>Recorded from the real phone app, connected to a demo bridge with example sessions.</sub>
+<sub>Recorded from the real phone app, connected to a demo bridge with example sessions. The Mac recordings above are the
+real app too, running demo projects with a stand-in for Claude Code.</sub>
 
 ### What you can do from the phone
 
