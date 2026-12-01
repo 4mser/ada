@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Copy to ~/Library/LaunchAgents/cl.ada.puente.plist, replace NODE and REPO, then:
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/cl.ada.puente.plist -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>cl.ada.puente</string>
+  <key>ProgramArguments</key><array>
+    <string>NODE</string>
+    <string>REPO/macos/puente/servidor.js</string>
+  </array>
+  <key>WorkingDirectory</key><string>REPO/macos/puente</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>/tmp/ada-puente.log</string>
+  <key>StandardErrorPath</key><string>/tmp/ada-puente.log</string>
+</dict></plist>
