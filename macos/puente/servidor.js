@@ -90,12 +90,67 @@ function aTelefonos(msg, filtro = () => true) {
 }
 function aAda(msg) { if (ada?.readyState === 1) ada.send(JSON.stringify(msg)); }
 function actualizarVistas() {
-  // ADA solo transmite la pantalla de las sesiones que alguien está mirando.
-  const vistas = new Set([...telefonos].map((t) => t.viendo).filter(Boolean));
+  // ADA solo transmite la pantalla de las sesiones que alguien está mirando (un celular o NOVA leyéndola).
+  const ahora = Date.now();
+  for (const [id, vence] of novaLee) if (vence < ahora) novaLee.delete(id);
+  const vistas = new Set([...[...telefonos].map((t) => t.viendo), ...novaLee.keys()].filter(Boolean));
   const tam = {};
   for (const t of telefonos) if (t.viendo && t.tam) tam[t.viendo] = t.tam;
-  aAda({ t: 'viendo', ids: [...vistas], tam, telefonos: telefonos.size });
+  aAda({ t: 'viendo', ids: [...vistas], tam, telefonos: telefonos.size + (novaOyentes.size ? 1 : 0) });
 }
+
+// ── NOVA (el asistente de voz del Mac) ─────────────────────────────────────────────────────────
+// Lee y maneja las sesiones por /local/ada/* con la llave local, igual que el comando `ada`.
+const novaLee = new Map();      // id → hasta cuándo NOVA está leyendo esa pantalla
+const novaOyentes = new Set();  // respuestas SSE abiertas (/local/ada/eventos)
+const historias = new Map();    // id → últimas líneas que subieron sobre la pantalla (texto)
+const esperandoPantalla = new Map(); // id → [resolver]
+const esperandoAbierta = [];
+const textoFila = (f) => (Array.isArray(f) ? f.map((t) => (Array.isArray(t) ? t[0] : '')).join('') : '').replace(/\s+$/, '');
+function aNova(ev) {
+  const d = `data: ${JSON.stringify(ev)}\n\n`;
+  for (const r of novaOyentes) { try { r.write(d); } catch { novaOyentes.delete(r); } }
+}
+function guardarHistoria(m) {
+  const filas = (m.filas || []).map(textoFila);
+  const prev = m.reiniciar ? [] : (historias.get(m.id) || []);
+  historias.set(m.id, [...prev, ...filas].slice(-400));
+}
+function pantallaEnTexto(id, lineas = 60) {
+  const p = pantallas.get(id);
+  const pant = (p?.filas || []).map(textoFila);
+  while (pant.length && !pant[pant.length - 1].trim()) pant.pop();
+  const todo = [...(historias.get(id) || []), ...pant];
+  // sin líneas vacías repetidas ni marcos de cajas
+  const limpio = [];
+  for (const l of todo) {
+    const t = l.replace(/[─━│┃╭╮╯╰┌┐└┘├┤┬┴┼═║╔╗╚╝]+/g, (x) => (x.length > 3 ? ' ' : x)).trimEnd();
+    if (!t.trim() && !limpio[limpio.length - 1]?.trim()) continue;
+    limpio.push(t);
+  }
+  return limpio.slice(-lineas).join('\n').trim();
+}
+function sesionPorNombre(q) {
+  if (!q) return null;
+  const n = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const VACIAS = new Set(['la', 'el', 'los', 'las', 'de', 'del', 'en', 'un', 'una', 'terminal', 'sesion', 'consola', 'ventana', 'numero', 'proyecto', 'que', 'esta', 'esa', 'con', 'y']);
+  const b = n(q), palabras = b.split(' ').filter((w) => w && !VACIAS.has(w));
+  const num = b.match(/\b(\d{1,3})\b/);
+  const exacta = sesiones.find((s) => s.id === q) || (num && palabras.length <= 1 && sesiones.find((s) => String(s.numero) === num[1]));
+  if (exacta) return exacta;
+  // la que comparte más palabras (o raíces: «duendes» ~ «duende») entre proyecto y título
+  let mejor = null, puntos = 0;
+  for (const s of sesiones) {
+    const suyas = new Set(`${n(s.proyecto?.nombre)} ${n(s.titulo)}`.split(' ').filter(Boolean));
+    let p = 0;
+    for (const w of palabras) if ([...suyas].some((x) => x === w || (w.length > 3 && (x.startsWith(w.slice(0, -1)) || w.startsWith(x.slice(0, -1)) && x.length > 3)))) p++;
+    if (n(s.proyecto?.nombre) && palabras.join(' ') === n(s.proyecto?.nombre)) p += 2;   // «la de NOVA»: el proyecto pesa más
+    if (p > puntos || (p === puntos && p > 0 && s.estado !== 'durmiendo' && mejor?.estado === 'durmiendo')) { mejor = s; puntos = p; }
+  }
+  return puntos > 0 ? mejor : null;
+}
+const resumenSesion = (s) => ({ id: s.id, numero: s.numero, proyecto: s.proyecto?.nombre || null, color: s.proyecto?.color || null, titulo: s.titulo, estado: s.estado,
+  hace_min: Math.round((Date.now() - (s.desde || Date.now())) / 60000), ultimas: (vistazos[s.id] || []).slice(-3) });
 
 // Avisos de «terminó»: la sesión pasa de trabajando a esperando tras más de 6 s.
 const estadoPrevio = new Map();
@@ -107,6 +162,7 @@ function revisarTerminos(lista) {
       push({ titulo: `${s.proyecto?.nombre ?? 'ADA'} · tu turno`, cuerpo: s.titulo, url: `/#s=${encodeURIComponent(s.id)}`, etiqueta: s.id,
         acciones: s.propia ? [{ action: 'abrir', title: 'Abrir sesión' }] : [] });
       anotar({ tipo: 'termino', texto: s.titulo, proyecto: s.proyecto || null, sesion: s.id });
+      aNova({ t: 'termino', sesion: resumenSesion(s) });
     }
     if (!p || p.estado !== s.estado) estadoPrevio.set(s.id, { estado: s.estado, desde: ahora });
   }
@@ -245,8 +301,8 @@ const servidorLocal = http.createServer(async (req, res) => {
           proyecto: req.headers['x-proyecto'] || '', fecha: Date.now() };
         bandeja.unshift(item); guardar('bandeja.json', bandeja);
         aTelefonos({ t: 'bandeja', lista: bandeja });
-        const esImagen = /\.(png|jpe?g|gif|webp)$/i.test(nombre);
-        await push({ titulo: `📎 ${nombre}`, cuerpo: item.mensaje || 'Toca para verlo', url: `/#archivo=${id}`, etiqueta: id,
+        const esImagen = /\.(png|jpe?g|gif|webp)$/i.test(nombre), esVoz = req.headers['x-voz'] === '1';
+        await push({ titulo: esVoz ? '🔊 NOVA' : `📎 ${nombre}`, cuerpo: item.mensaje || (esVoz ? 'Toca para escucharlo' : 'Toca para verlo'), url: `/#archivo=${id}`, etiqueta: id,
           imagen: esImagen ? `/archivo/${id}` : undefined,
           acciones: [{ action: 'ver', title: 'Ver' }, { action: 'descargar', title: 'Descargar' }] });
         anotar({ tipo: 'archivo', texto: nombre, detalle: item.mensaje, proyecto: item.proyecto ? { nombre: item.proyecto } : null, archivo: id });
@@ -259,6 +315,43 @@ const servidorLocal = http.createServer(async (req, res) => {
         await push({ titulo: proyecto ? `ADA · ${proyecto}` : 'ADA', cuerpo: mensaje || '…' });
         anotar({ tipo: 'aviso', texto: mensaje, proyecto: proyecto ? { nombre: proyecto } : null });
         return responder(res, 200, 'aviso enviado');
+      }
+      if (ruta === '/local/ada' && req.method === 'GET') {
+        return responder(res, 200, { ada: !!ada, sesiones: sesiones.map(resumenSesion), proyectos: proyectos.map((p) => ({ id: p.id, nombre: p.nombre, carpeta: p.carpeta })), permisos: ajustesMac?.permisos });
+      }
+      if (ruta === '/local/ada/leer' && req.method === 'GET') {
+        const s = sesionPorNombre(url.searchParams.get('sesion'));
+        if (!s) return responder(res, 404, { ok: false, motivo: 'No encuentro esa sesión', sesiones: sesiones.map(resumenSesion) });
+        const nueva = !novaLee.has(s.id);
+        novaLee.set(s.id, Date.now() + 45e3); actualizarVistas();
+        const p = pantallas.get(s.id);
+        if (nueva || !p || Date.now() - p.cuando > 3000) {
+          await new Promise((ok) => { const l = esperandoPantalla.get(s.id) || []; l.push(ok); esperandoPantalla.set(s.id, l); setTimeout(ok, 1500); });
+        }
+        const lineas = Math.min(300, Math.max(5, Number(url.searchParams.get('lineas')) || 60));
+        return responder(res, 200, { ok: true, sesion: resumenSesion(s), texto: pantallaEnTexto(s.id, lineas) });
+      }
+      if (ruta === '/local/ada/orden' && req.method === 'POST') {
+        const m = await jsonDe(req);
+        if (!ada) return responder(res, 503, { ok: false, motivo: 'ADA no está abierta' });
+        if (!['escribir', 'tecla', 'nueva', 'enfocar', 'cerrar', 'ordenar'].includes(m.t)) return responder(res, 400, { ok: false, motivo: 'orden desconocida' });
+        if (m.t === 'nueva') {
+          const pedido = crypto.randomBytes(6).toString('hex');
+          const r = await new Promise((ok) => { const e = { pedido, ok }; esperandoAbierta.push(e); setTimeout(() => { const i = esperandoAbierta.indexOf(e); if (i >= 0) { esperandoAbierta.splice(i, 1); ok({ error: 'ADA no respondió' }); } }, 10e3); aAda({ ...m, pedido }); });
+          return responder(res, r.error ? 409 : 200, r.error ? { ok: false, motivo: r.error } : { ok: true, id: r.id });
+        }
+        const s = sesionPorNombre(m.sesion || m.id);
+        if (!s && m.t !== 'ordenar') return responder(res, 404, { ok: false, motivo: 'No encuentro esa sesión', sesiones: sesiones.map(resumenSesion) });
+        aAda({ ...m, id: s?.id });
+        return responder(res, 200, { ok: true, sesion: s ? resumenSesion(s) : null });
+      }
+      if (ruta === '/local/ada/eventos' && req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+        res.write(`data: ${JSON.stringify({ t: 'hola', ada: !!ada, sesiones: sesiones.map(resumenSesion), vistazos })}\n\n`);
+        novaOyentes.add(res); actualizarVistas();
+        const latido = setInterval(() => res.write(': latido\n\n'), 20e3);
+        req.on('close', () => { clearInterval(latido); novaOyentes.delete(res); actualizarVistas(); });
+        return;
       }
       if (ruta === '/local/estado') return responder(res, 200, { origen: origen(), ada: !!ada, dispositivos: dispositivos.length, telefonos: telefonos.size, push: suscripciones.length });
     }
@@ -390,7 +483,7 @@ const servidor = http.createServer(async (req, res) => {
         const p = path.join(BANDEJA, id, item.nombre);
         const ext = path.extname(item.nombre).toLowerCase();
         const tipo = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
-          '.webp': 'image/webp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' }[ext] || 'application/octet-stream';
+          '.webp': 'image/webp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.aac': 'audio/aac', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' }[ext] || 'application/octet-stream';
         const descargar = url.searchParams.has('descargar');
         res.writeHead(200, { 'Content-Type': tipo, 'Content-Length': fs.statSync(p).size, 'Cache-Control': 'private, max-age=31536000, immutable',
           'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
@@ -452,6 +545,7 @@ function conectarAda(ws) {
   ada = ws;
   log('ADA conectada');
   aTelefonos({ t: 'ada', conectada: true });
+  aNova({ t: 'ada', conectada: true });
   actualizarVistas();
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -461,18 +555,25 @@ function conectarAda(ws) {
       aTelefonos({ t: 'proyectos', lista: proyectos, ajustes: ajustesMac });
     } else if (m.t === 'abierta') {
       aTelefonos({ t: 'abierta', id: m.id, pedido: m.pedido, error: m.error });
+      const i = esperandoAbierta.findIndex((e) => e.pedido === m.pedido);
+      if (i >= 0) esperandoAbierta.splice(i, 1)[0].ok(m);
     } else if (m.t === 'vistazos') {
       vistazos = m.mapa || {};
       aTelefonos({ t: 'vistazos', mapa: vistazos });
+      aNova({ t: 'vistazos', mapa: vistazos });
     } else if (m.t === 'historia') {
+      guardarHistoria(m);
       aTelefonos(m, (t) => t.viendo === m.id);
     } else if (m.t === 'sesiones') {
       sesiones = m.lista || [];
       revisarTerminos(sesiones);
       aTelefonos({ t: 'sesiones', lista: sesiones });
+      aNova({ t: 'sesiones', lista: sesiones.map(resumenSesion) });
     } else if (m.t === 'pantalla') {
-      pantallas.set(m.id, m);
+      pantallas.set(m.id, { ...m, cuando: Date.now() });
       aTelefonos(m, (t) => t.viendo === m.id);
+      for (const ok of esperandoPantalla.get(m.id) || []) ok();
+      esperandoPantalla.delete(m.id);
     } else if (m.t === 'pedirVinculo') {
       const token = crypto.randomBytes(24).toString('base64url');
       vinculos.clear();   // solo vale el último código pedido
@@ -488,7 +589,7 @@ function conectarAda(ws) {
     }
   });
   ws.on('error', (e) => log('ws ada', e.message));
-  ws.on('close', () => { if (ada === ws) { ada = null; aTelefonos({ t: 'ada', conectada: false }); log('ADA desconectada'); } });
+  ws.on('close', () => { if (ada === ws) { ada = null; aTelefonos({ t: 'ada', conectada: false }); aNova({ t: 'ada', conectada: false }); log('ADA desconectada'); } });
 }
 
 function conectarTelefono(ws) {

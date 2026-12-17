@@ -1,6 +1,6 @@
 // Service worker de ADA: abre al instante (la app queda guardada), archivos y mascotas en caché,
 // y avisos push con botones (Ver, Descargar, Abrir sesión).
-const VERSION = 'ada-v12';
+const VERSION = 'ada-v13';
 const CASCARA = ['/', '/estilo.css', '/app.js', '/webauthn.js', '/manifest.webmanifest', '/icono-192.png', '/icono-512.png', '/fuentes/space-grotesk.woff2', '/fuentes/plex-mono-400.woff2', '/fuentes/plex-mono-500.woff2'];
 
 self.addEventListener('install', (e) => {

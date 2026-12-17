@@ -4,6 +4,7 @@
 # ada ordenar [columnas|cuadricula|foco|proyectos]
 # ada enviar <archivo> [mensaje]   → manda el archivo al celular (aviso + descarga)
 # ada avisar "texto"               → notificación al celular
+# ada decir "texto"                → NOVA lo dice con su voz en el celular (--aqui: por los parlantes del Mac; --ambos)
 # ada remoto [apagar]              → publica ADA en internet con Tailscale Funnel (o lo apaga)
 LLAVE=~/.ada/llave-local
 PUENTE=http://127.0.0.1:8771   # puerto interno: Tailscale no lo publica
@@ -19,6 +20,30 @@ case "$1" in
   avisar)
     local_; curl -sS -f -X POST -H @<(printf "Authorization: Bearer %s\n" "$(cat $LLAVE)") -H "X-Mensaje: $(cod "${2:-}")" \
       -H "X-Proyecto: ${ADA_PROYECTO:-}" $PUENTE/local/avisar && echo ;;
+  decir)
+    # Voz de NOVA a bordo (Kokoro de NOVA PC, puerto 8750); si no está abierta, la voz del sistema en español.
+    donde=cel; shift
+    case "$1" in --aqui|-a) donde=aqui; shift ;; --ambos|-b) donde=ambos; shift ;; --cel|-c) shift ;; esac
+    texto="$*"; [[ -n $texto ]] || { echo 'Uso: ada decir [--aqui|--ambos] "texto"'; exit 1; }
+    tmp=$(mktemp -d -t ada-voz); trap 'rm -rf "$tmp"' EXIT
+    json=$(python3 -c 'import sys,json;print(json.dumps({"texto":sys.argv[1],"idioma":"es"}))' "$texto")
+    if ! curl -s -f -m 60 -o "$tmp/voz.wav" -X POST -H 'content-type: application/json' -d "$json" http://127.0.0.1:8750/v1/decir 2>/dev/null || [[ ! -s "$tmp/voz.wav" ]]; then
+      echo "(NOVA PC no está abierto: uso la voz del sistema)" >&2
+      say -v Paulina -o "$tmp/voz.aiff" -- "$texto" 2>/dev/null || say -o "$tmp/voz.aiff" -- "$texto" || exit 1
+      afconvert -f WAVE -d LEI16 "$tmp/voz.aiff" "$tmp/voz.wav" || exit 1
+    fi
+    # más fuerte y sin saturar
+    ffmpeg -y -loglevel error -i "$tmp/voz.wav" -af "volume=2.2,alimiter=limit=0.98" -ar 44100 -ac 2 "$tmp/fuerte.wav" 2>/dev/null || cp "$tmp/voz.wav" "$tmp/fuerte.wav"
+    if [[ $donde != cel ]]; then
+      afplay "$tmp/fuerte.wav" && echo "NOVA lo dijo en el Mac"
+    fi
+    if [[ $donde != aqui ]]; then
+      local_
+      nombre="nova-$(date +%H%M%S).mp3"
+      ffmpeg -y -loglevel error -i "$tmp/fuerte.wav" -c:a libmp3lame -b:a 128k "$tmp/$nombre" 2>/dev/null || { echo "ADA: falta ffmpeg (brew install ffmpeg)"; exit 1; }
+      curl -sS -f -H @<(printf "Authorization: Bearer %s\n" "$(cat $LLAVE)") -H "X-Nombre: $nombre" -H "X-Mensaje: $(cod "$texto")" \
+        -H "X-Voz: 1" -H "X-Proyecto: ${ADA_PROYECTO:-}" --data-binary "@$tmp/$nombre" $PUENTE/local/enviar && echo
+    fi ;;
   remoto)
     # Publica el puente en internet con Tailscale Funnel (enlace https fijo) y lo deja configurado.
     # «ada remoto asegurar» lo usa ADA al abrir y cada 5 min: callado, con tiempo límite, no pregunta nada.
@@ -47,6 +72,6 @@ case "$1" in
     launchctl kickstart -k gui/$(id -u)/cl.ada.puente
     echo "ADA en internet: https://$host"
     echo "Ahora en el Mac: menú de ADA → «Vincular celular…» y escanea el QR con tu celular." ;;
-  -h|--help|ayuda) sed -n '2,7p' "$0" | sed 's/^# //' ;;
+  -h|--help|ayuda) sed -n '2,8p' "$0" | sed 's/^# //' ;;
   *)          open -g "ada://nueva/$1" ;;
 esac

@@ -382,3 +382,6 @@ svg .lleno { fill: currentColor; stroke: none; }
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 85%, white), transparent); animation: barre 2.8s ease-in-out infinite; }
 @keyframes barre { to { left: 100%; } }
 .vista-tarjetas, .vista-proyectos { gap: 14px; }
+.v-cuerpo .tarjeta-audio { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 18px; text-align: center; }
+.v-cuerpo .tarjeta-audio p { font-size: 19px; line-height: 1.4; color: var(--tinta); }
+.v-cuerpo .tarjeta-audio audio { width: 100%; }

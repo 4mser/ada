@@ -35,7 +35,7 @@ function hace(ms) {
 }
 const peso = (b) => b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const ext = (n) => (n.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'archivo').toLowerCase();
-const tipoArchivo = (n) => /^(png|jpe?g|gif|webp)$/.test(ext(n)) ? 'imagen' : /^(mp4|mov|webm)$/.test(ext(n)) ? 'video' : ext(n) === 'pdf' ? 'pdf'
+const tipoArchivo = (n) => /^(png|jpe?g|gif|webp)$/.test(ext(n)) ? 'imagen' : /^(mp4|mov|webm)$/.test(ext(n)) ? 'video' : /^(mp3|m4a|wav|ogg|aac)$/.test(ext(n)) ? 'audio' : ext(n) === 'pdf' ? 'pdf'
   : /^(txt|md|json|csv|log|py|js|ts|swift|html|css)$/.test(ext(n)) ? 'texto' : 'otro';
 
 function mascota(p, estado) {
@@ -854,6 +854,7 @@ async function abrirArchivo(id) {
   $('#v-abrir').href = url;
   if (t === 'imagen') cuerpo.innerHTML = `<img src="${url}" alt="">`;
   else if (t === 'video') cuerpo.innerHTML = `<video src="${url}" controls playsinline preload="metadata"></video>`;
+  else if (t === 'audio') { cuerpo.innerHTML = `<div class="tarjeta-audio">${a.mensaje ? `<p>«${esc(a.mensaje)}»</p>` : ''}<audio src="${url}" controls autoplay preload="auto"></audio></div>`; }
   else if (t === 'texto') { cuerpo.innerHTML = '<pre>Cargando…</pre>'; fetch(url).then((r) => r.text()).then((x) => { $('pre', cuerpo).textContent = x.slice(0, 200000); }); }
   else cuerpo.innerHTML = `<div class="tarjeta-doc"><span class="ext">${esc(ext(a.nombre).toUpperCase())}</span><span>${t === 'pdf' ? 'Toca «Abrir» para verlo con el lector de Chrome' : 'Descárgalo para abrirlo'}</span></div>`;
   $('#v-compartir').hidden = !navigator.canShare;
