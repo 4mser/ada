@@ -4,7 +4,7 @@
 # ada ordenar [columnas|cuadricula|foco|proyectos]
 # ada enviar <archivo> [mensaje]   → manda el archivo al celular (aviso + descarga)
 # ada avisar "texto"               → notificación al celular
-# ada decir "texto"                → NOVA lo dice con su voz en el celular (--aqui: por los parlantes del Mac; --ambos)
+# ada decir "texto"                → NOVA lo dice en el Mac y en el celular (--aqui: solo el Mac; --cel: solo el celular)
 # ada remoto [apagar]              → publica ADA en internet con Tailscale Funnel (o lo apaga)
 LLAVE=~/.ada/llave-local
 PUENTE=http://127.0.0.1:8771   # puerto interno: Tailscale no lo publica
@@ -22,9 +22,9 @@ case "$1" in
       -H "X-Proyecto: ${ADA_PROYECTO:-}" $PUENTE/local/avisar && echo ;;
   decir)
     # Voz de NOVA a bordo (Kokoro de NOVA PC, puerto 8750); si no está abierta, la voz del sistema en español.
-    donde=cel; shift
-    case "$1" in --aqui|-a) donde=aqui; shift ;; --ambos|-b) donde=ambos; shift ;; --cel|-c) shift ;; esac
-    texto="$*"; [[ -n $texto ]] || { echo 'Uso: ada decir [--aqui|--ambos] "texto"'; exit 1; }
+    donde=ambos; shift
+    case "$1" in --aqui|-a) donde=aqui; shift ;; --ambos|-b) shift ;; --cel|-c) donde=cel; shift ;; esac
+    texto="$*"; [[ -n $texto ]] || { echo 'Uso: ada decir [--aqui|--cel] "texto"'; exit 1; }
     tmp=$(mktemp -d -t ada-voz); trap 'rm -rf "$tmp"' EXIT
     json=$(python3 -c 'import sys,json;print(json.dumps({"texto":sys.argv[1],"idioma":"es"}))' "$texto")
     if ! curl -s -f -m 60 -o "$tmp/voz.wav" -X POST -H 'content-type: application/json' -d "$json" http://127.0.0.1:8750/v1/decir 2>/dev/null || [[ ! -s "$tmp/voz.wav" ]]; then

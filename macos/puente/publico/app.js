@@ -814,13 +814,18 @@ $('#texto').oninput = () => { ajustarTexto(); if ($('#texto').value === '/') mos
 $('#texto').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('#redactor').requestSubmit(); } };
 $('#t-opciones').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { vibrar(14); enviar({ t: 'tecla', id: E.viendo, k: b.dataset.k }); } };
 $('#teclas').onclick = (e) => { const b = e.target.closest('button'); if (b) { vibrar(6); enviar({ t: 'tecla', id: E.viendo, k: b.dataset.k }); } };
-const COMANDOS = [['/compact', 'resumir'], ['/clear', 'limpiar'], ['/model', 'modelo'], ['/context', 'contexto'], ['/cost', 'gasto'],
+const COMANDOS = [['ada decir', 'NOVA en voz alta'], ['/compact', 'resumir'], ['/clear', 'limpiar'], ['/model', 'modelo'], ['/context', 'contexto'], ['/cost', 'gasto'],
   ['/resume', 'retomar'], ['/review', 'revisar'], ['/memory', 'memoria'], ['/permissions', 'permisos'], ['/init', 'CLAUDE.md'], ['/agents', 'agentes'], ['/mcp', 'MCP']];
 function mostrarPaleta(si) {
   const p = $('#paleta'); p.hidden = !si;
   if (si) p.innerHTML = COMANDOS.map(([c, d]) => `<button data-c="${c}">${c}<small>${d}</small></button>`).join('');
 }
-$('#barra-cmd').onclick = () => { vibrar(5); mostrarPaleta($('#paleta').hidden); };
+// El botón / deja listo «ada decir» (suena en el Mac y en el celular); la paleta queda abierta para los demás comandos.
+$('#barra-cmd').onclick = () => {
+  vibrar(5);
+  if ($('#texto').value.trim()) { mostrarPaleta($('#paleta').hidden); return; }
+  $('#texto').value = 'ada decir '; ajustarTexto(); mostrarPaleta(true); $('#texto').focus();
+};
 $('#paleta').onclick = (e) => {
   const b = e.target.closest('[data-c]'); if (!b) return; vibrar(8);
   $('#texto').value = b.dataset.c + ' '; ajustarTexto(); $('#paleta').hidden = true; $('#texto').focus();
